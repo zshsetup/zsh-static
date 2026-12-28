@@ -71,7 +71,7 @@ if [ "$OS" != Linux ] && [ "$STATIC" = 1 ]; then
 fi
 
 MAKE="${MAKE:-$(command -v gmake || command -v make)}"
-"$MAKE" --version 2>/dev/null | grep -q 'GNU Make' || {
+grep -q 'GNU Make' < <("$MAKE" --version 2>/dev/null) || {
   echo "GNU make required" >&2
   exit 1
 }
@@ -233,8 +233,11 @@ TARBALL="zsh-$ZSH_VERSION.tar.xz"
 mkdir -p "$DIST/share/man/man1"
 (
   cd "$WORK"
-  [ -f "$TARBALL" ] || curl -fsSLO "https://www.zsh.org/pub/$TARBALL"
-  want="$(curl -fsSL https://www.zsh.org/pub/MD5SUM | awk -v f="$TARBALL" '$2 == f { print $1 }')"
+  # zsh.org moves a release to pub/old once a newer one is out.
+  URL=https://www.zsh.org/pub
+  curl -fsIo /dev/null "$URL/$TARBALL" || URL="$URL/old"
+  [ -f "$TARBALL" ] || curl -fsSLO "$URL/$TARBALL"
+  want="$(curl -fsSL "$URL/MD5SUM" | awk -v f="$TARBALL" '$2 == f { print $1 }')"
   got="$( (md5sum "$TARBALL" 2>/dev/null || md5 -r "$TARBALL") | awk '{ print $1 }')"
   [ -n "$want" ] && [ "$want" = "$got" ] || {
     echo "checksum mismatch for $TARBALL: got $got, want $want" >&2
@@ -252,7 +255,7 @@ echo ">>> done: $ZSH_BIN"
 if [ "$OS" = Linux ]; then
   if [ "$STATIC" = 1 ]; then
     # static musl libc embeds the loader path as a string, so check for an interpreter header.
-    if readelf -l "$ZSH_BIN" | grep -q INTERP; then
+    if grep -q INTERP < <(readelf -l "$ZSH_BIN"); then
       echo "WARNING: zsh references a dynamic loader, not fully static" >&2
     else
       echo "fully static"
