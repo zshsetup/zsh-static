@@ -36,7 +36,7 @@ fail() {
 
 ZSH="$DIST/bin/zsh"
 version="$("$ZSH" --version)"
-echo "$version" | grep -q '^zsh ' || fail "zsh --version"
+grep -q '^zsh ' <<<"$version" || fail "zsh --version"
 pass "$version"
 
 # a moved copy, run through a symlink, finds the functions next to itself.

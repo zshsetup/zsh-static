@@ -71,7 +71,7 @@ if [ "$OS" != Linux ] && [ "$STATIC" = 1 ]; then
 fi
 
 MAKE="${MAKE:-$(command -v gmake || command -v make)}"
-"$MAKE" --version 2>/dev/null | grep -q 'GNU Make' || {
+grep -q 'GNU Make' < <("$MAKE" --version 2>/dev/null) || {
   echo "GNU make required" >&2
   exit 1
 }
@@ -252,7 +252,7 @@ echo ">>> done: $ZSH_BIN"
 if [ "$OS" = Linux ]; then
   if [ "$STATIC" = 1 ]; then
     # static musl libc embeds the loader path as a string, so check for an interpreter header.
-    if readelf -l "$ZSH_BIN" | grep -q INTERP; then
+    if grep -q INTERP < <(readelf -l "$ZSH_BIN"); then
       echo "WARNING: zsh references a dynamic loader, not fully static" >&2
     else
       echo "fully static"
